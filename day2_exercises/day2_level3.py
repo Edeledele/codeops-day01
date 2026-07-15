@@ -63,7 +63,7 @@ print("=" * 50)
 # Exercise 11: Function with Default & Return
 
 print("\n" + "=" * 50)
-print("           FINAL PRICE CALCULATOR")
+print("         FINAL PRICE CALCULATOR")
 print("=" * 50)
 
 def calculate_final_price(price, tax_rate=0.15, discount=0):

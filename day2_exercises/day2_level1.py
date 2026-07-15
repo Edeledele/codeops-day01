@@ -7,14 +7,14 @@ is_student = True
 favovrite_food = "pizza"
 
 
-print("                  PERSONAL PROFILE")
+print("               PERSONAL PROFILE")
 print(f"my name is: {full_name},and I am{age} ")
 print(f"I stand at{height} meters.")
 print(f"student status:{'yes i am currently a student.'}")
 print(f"my favorite food is {favovrite_food}")
 
 
-# Exercise 2: Artimetic operations
+# Exercise 2: Artimetic operations 
 print("               ARTHMETIC CALCULATOR")
 num1 =float(input("enter the first number: "))
 num2 =float(input("enter the second  number: "))

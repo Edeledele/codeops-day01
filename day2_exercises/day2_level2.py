@@ -37,7 +37,7 @@ for n in range(1, 21):
 
 #Exercise 7: while loop Practice 
 
-print("      SUM UNTIL ZERO")
+print("     SUM UNTIL ZERO")
 total = 0
 while True:
     num = float(input("Enter a positive number (0 up to 100): "))
