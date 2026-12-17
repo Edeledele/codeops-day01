@@ -1,4 +1,6 @@
-import { SeedModule } from './seed/seed.module';\nimport { ConfigurationModule } from './config/config.module';\nimport { config } from './config/configuration';
+import { SeedModule } from './seed/seed.module';
+import { ConfigurationModule } from './config/config.module';
+import { config } from './config/configuration';
 
 import {
   MiddlewareConsumer,
@@ -28,7 +30,9 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
 
 @Module({
-  imports: [\n    ConfigurationModule,
+  imports: [
+    SeedModule,
+    ConfigurationModule,
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
 
@@ -48,7 +52,8 @@ import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor';
     RestaurantsModule,
     TriageModule,
     NotificationsModule,
-    PerformanceModule,\n    SeedModule,
+    PerformanceModule,
+    SeedModule,
   ],
   controllers: [AppController],
   providers: [

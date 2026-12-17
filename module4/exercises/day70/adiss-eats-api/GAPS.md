@@ -1,15 +1,21 @@
-# Known Gaps
+# Day 70 Known Gaps
 
-These are known limitations, not claims that the application is production-ready.
+These are known limitations, not completed features.
 
-1. **In-memory repositories:** User, order, dish, and restaurant data are not
-   durable database storage. Restarting the process resets runtime changes.
-2. **Redis dependency:** BullMQ notification processing requires a reachable
-   Redis service. Queue behavior must be verified with Redis running.
-3. **External AI dependency:** The real AI provider needs valid external
-   credentials and an accessible endpoint. The fake provider is the local default.
-4. **Mailer adapter:** The current notification module uses ConsoleMailerService;
-   it logs delivery rather than sending real email.
-5. **Production hardening:** Demo seed accounts and shared fixture hashes are
-   development data. Replace them with secure account provisioning and unique
-   credentials before production deployment.
+1. **In-memory repositories:** User, order, and related repository data are held in memory. Changes are lost when the application process restarts. A persistent database implementation is still required for production.
+
+2. **Redis dependency:** Background notification processing depends on a reachable Redis service. The application and tests can exercise failure handling, but successful production queue processing requires Redis configuration and runtime verification.
+
+3. **Real AI provider:** The real AI integration requires valid provider credentials, a reachable provider endpoint, and a configured model. The fake provider is the safe local default; real-provider operation has not been proven by the clean-clone test.
+
+4. **Email delivery:** The current mailer implementation is a console/development implementation. It does not prove delivery through a real SMTP or transactional email provider.
+
+5. **Demo seed accounts:** Seeded users and orders are development fixtures. They are not production customer accounts, and the shared demo password must never be used for deployed accounts.
+
+## Follow-up work
+
+- Replace in-memory repositories with persistent database-backed implementations.
+- Configure and verify Redis in the target deployment environment.
+- Validate the real AI integration using provider credentials stored in deployment secrets.
+- Configure and test a production email provider.
+- Disable or replace development fixtures before production deployment.

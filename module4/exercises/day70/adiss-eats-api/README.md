@@ -1,101 +1,115 @@
 # Adiss Eats API
 
-A NestJS API for a restaurant ordering and delivery workflow in Addis Ababa.
+NestJS API for the Adiss Eats application. The codebase includes authentication,
+role-based access, restaurant and order workflows, notifications, triage, and
+development seed fixtures.
 
 ## Requirements
 
-- Node.js 20 or later
+- Node.js version supported by the project dependencies
 - npm
-- Redis for BullMQ notification processing
+- Redis for successful background queue processing
+- A configured environment file
 
-## Setup
+## Clean setup
 
 ```bash
 npm ci
 cp .env.example .env
 ```
 
-Edit `.env` and replace both JWT secret placeholders with different random
-strings of at least 32 characters. Do not commit `.env`.
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-## Run
-
-```bash
-npm run start:dev
-```
-
-The API listens on the configured PORT (default 3000). The API prefix is
-`/api`, and URI versioning defaults to v1. In development, Swagger is available
-at `/docs`.
+Edit `.env` and set two different random JWT secrets, each at least 32 characters.
+Never commit `.env` or real credentials.
 
 ## Configuration
 
-All environment access is centralized in `src/config/configuration.ts`.
-The configuration validates the application environment, port numbers,
-logging level, AI provider, JWT secrets, and AI settings.
+| Variable | Purpose | Default / requirement |
+|---|---|---|
+| NODE_ENV | Runtime environment | development |
+| PORT | HTTP listening port | 3000 |
+| CORS_ORIGINS | Comma-separated allowed origins | Local development origins |
+| JWT_SECRET | Access-token signing secret | Required, at least 32 characters |
+| JWT_REFRESH_SECRET | Refresh-token signing secret | Required, at least 32 characters |
+| REDIS_HOST | Redis hostname | 127.0.0.1 |
+| REDIS_PORT | Redis port | 6379 |
+| LOG_LEVEL | Logging verbosity | info |
+| APP_URL | Frontend/application URL used in templates | http://localhost:3000 |
+| AI_PROVIDER | AI implementation selector | fake |
+| AI_API_KEY | Real AI provider key | Empty unless real provider is used |
+| AI_API_URL | Real AI provider endpoint | Empty unless real provider is used |
+| AI_MODEL | Real AI model name | Empty unless real provider is used |
+| AI_MAX_TOKENS | Maximum AI response tokens | 300; capped at 300 |
 
-See `.env.example` for the complete variable list.
+Configuration is loaded and validated in `src/config/configuration.ts`.
+Application code should read the exported configuration object rather than
+accessing `process.env` directly.
 
-## Seed data
+## Development commands
 
-SeedService runs during application bootstrap. It uses deterministic IDs and
-repository save operations so repeated application starts do not create
-duplicate demo users or orders.
-
-The seed contains two customers and one account for each of the other roles:
-RESTAURANT_OWNER, COURIER, and ADMIN. Five orders cover PENDING, CONFIRMED,
-PREPARING, DELIVERED, and CANCELLED.
-
-The repositories are currently in-memory. See GAPS.md before treating this
-seed as persistent production data.
+```bash
+npm run start:dev
+npm run build
+npm test -- --runInBand
+npm run lint
+npm run start:prod
+```
 
 ## Architecture
 
-- `src/config`: validated centralized configuration.
-- `src/auth` and `src/users`: authentication and user repository.
-- `src/orders` and `src/modules/orders`: order API and domain logic.
-- `src/dishes` and `src/modules/dishes`: dish feature.
-- `src/restaurants` and `src/modules/restaurants`: restaurant feature.
-- `src/notifications`, `src/mailer`, and `src/triage`: notifications and support.
-- `src/common`: shared middleware, guards, filters, interceptors, and logging.
-- `src/seed`: repeatable demo-data seed.
+- `src/config`: central validated configuration.
+- `src/auth`: authentication and JWT support.
+- `src/users`: user repository and role data.
+- `src/orders` and `src/modules/orders`: order API and domain repository.
+- `src/notifications`: notification service and queue integration.
+- `src/triage`: triage and AI provider implementation.
+- `src/seed`: development fixtures loaded at application bootstrap.
+- `src/common`: shared guards, interceptors, and logging.
 
-See docs/MODULE-INVENTORY.md and docs/module-graph-reference.mmd.
+See [Module Inventory](docs/MODULE-INVENTORY.md) and
+[Module Graph Reference](docs/module-graph-reference.mmd).
 
-## Application architecture and provider order
+## Development seed
 
-AppModule composes configuration and feature modules. Global guards are
-registered in this order: throttling, JWT authentication, then role authorization.
-Global interceptors are registered after guards: request logging, then timeout.
+The seed service creates or updates two customer accounts and one account for
+each additional role: RESTAURANT_OWNER, COURIER, and ADMIN. It creates one order
+for each supported status: PENDING, CONFIRMED, PREPARING, DELIVERED, and
+CANCELLED.
 
-Request ID middleware is applied through NestModule.configure.
+The fixtures are development-only. The demo password is
+`Day70-Demo-Only-ChangeMe!`; change or disable these fixtures before any
+deployment. The current repositories are in-memory, so seed data is recreated
+when the application starts and application changes do not persist across
+restarts.
 
-## Commands
+## API documentation
+
+The application uses the API prefix and versioning configured in `src/main.ts`.
+When Swagger is enabled for the current environment, open the documentation
+route configured there. Check `src/main.ts` for the exact route and environment
+condition.
+
+## Clean-clone verification
+
+From a fresh clone:
+
+```bash
+npm ci
+cp .env.example .env
+```
+
+Set valid local JWT secrets in `.env`, then run:
 
 ```bash
 npm run build
 npm test -- --runInBand
-npm run test:e2e
-npm run lint
-npm run start:dev
 ```
 
-## Day 70 deliverables
+A successful build and test run verifies compilation and the automated test
+suite. It does not prove live Redis, SMTP, external AI, or persistent database
+integrations are available.
 
-- Centralized validated configuration.
-- Module inventory and graph reference.
-- Twelve-row architecture audit.
-- Idempotent startup seed.
-- Five documented known gaps.
-- Clean-clone verification instructions.
+## Known gaps
 
-## Hand-drawn graph evidence
-
-The assignment requires a hand-drawn module graph photographed by the author.
-Use docs/module-graph-reference.mmd as a guide, draw the module boxes and arrows
-on paper, photograph the drawing, and save the image as
-`docs/module-graph-photo.jpg` before submitting.
-
-## Security
-
-Never commit .env, real API keys, JWT secrets, passwords, or production tokens.
+See [GAPS.md](GAPS.md) for the five known limitations and follow-up work.

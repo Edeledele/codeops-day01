@@ -1,66 +1,84 @@
-import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
-import {
-  USER_REPOSITORY,
-  type UserRepository,
-} from '../users/user.repository';
-import type { User } from '../users/user.types';
-import {
-  ORDER_REPOSITORY,
-  type OrderRepository,
-} from '../modules/orders/order.repository';
-import type { Order, OrderStatus } from '../modules/orders/order.types';
-
-const DEMO_PASSWORD_HASH =
-  '$argon2id$v=19$m=65536,t=3,p=4$UUuqSAyVaQA+ERrdt3oOCw$XIq1dawpbJyCNYEUIACPIr2sjIIE7W49/BT/uCdy5Rg';
-
-const USERS: User[] = [
-  { id: 1, email: 'customer1@adisseats.et', passwordHash: DEMO_PASSWORD_HASH, roles: ['CUSTOMER'], refreshHash: null },
-  { id: 2, email: 'customer2@adisseats.et', passwordHash: DEMO_PASSWORD_HASH, roles: ['CUSTOMER'], refreshHash: null },
-  { id: 3, email: 'owner@adisseats.et', passwordHash: DEMO_PASSWORD_HASH, roles: ['RESTAURANT_OWNER'], restaurantId: 1, refreshHash: null },
-  { id: 4, email: 'courier@adisseats.et', passwordHash: DEMO_PASSWORD_HASH, roles: ['COURIER'], refreshHash: null },
-  { id: 5, email: 'admin@adisseats.et', passwordHash: DEMO_PASSWORD_HASH, roles: ['ADMIN'], refreshHash: null },
-];
-
-const STATUSES: OrderStatus[] = [
-  'PENDING',
-  'CONFIRMED',
-  'PREPARING',
-  'DELIVERED',
-  'CANCELLED',
-];
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { hash } from 'argon2';
+import { USER_REPOSITORY } from '../users/user.repository';
+import type { UserRepository } from '../users/user.repository';
+import { ORDER_REPOSITORY } from '../modules/orders/order.repository';
+import type { OrderRepository } from '../modules/orders/order.repository';
+import { Inject } from '@nestjs/common';
 
 @Injectable()
 export class SeedService implements OnApplicationBootstrap {
   constructor(
-    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
-    @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
+    @Inject(USER_REPOSITORY)
+    private readonly users: UserRepository,
+    @Inject(ORDER_REPOSITORY)
+    private readonly orders: OrderRepository,
   ) {}
 
-  onApplicationBootstrap(): void {
-    for (const user of USERS) {
-      const existing = this.users.byEmail(user.email);
-      this.users.save({ ...user, id: existing?.id ?? user.id });
+  async onApplicationBootstrap(): Promise<void> {
+    const passwordHash = await hash('Day70-Demo-Only-ChangeMe!');
+
+    const userFixtures = [
+      {
+        id: 1,
+        email: 'customer1@adisseats.et',
+        roles: ['CUSTOMER'],
+      },
+      {
+        id: 2,
+        email: 'customer2@adisseats.et',
+        roles: ['CUSTOMER'],
+      },
+      {
+        id: 3,
+        email: 'owner@adisseats.et',
+        roles: ['RESTAURANT_OWNER'],
+        restaurantId: 1,
+      },
+      {
+        id: 4,
+        email: 'courier@adisseats.et',
+        roles: ['COURIER'],
+      },
+      {
+        id: 5,
+        email: 'admin@adisseats.et',
+        roles: ['ADMIN'],
+      },
+    ];
+
+    for (const fixture of userFixtures) {
+      const existing = await this.users.byEmail(fixture.email);
+      const user = {
+        ...fixture,
+        id: existing?.id ?? fixture.id,
+        passwordHash,
+      } as unknown as Parameters<UserRepository['save']>[0];
+
+      await this.users.save(user);
     }
 
-    STATUSES.forEach((status, index) => {
-      const id = index + 1;
-      const order: Order = {
-        id,
-        customerId: index % 2 === 0 ? 1 : 2,
-        restaurantId: index % 2 === 0 ? 10 : 20,
-        customerName: index % 2 === 0 ? 'Abebe' : 'Hana',
-        phone: index % 2 === 0 ? '0911223344' : '0922334455',
-        area: index % 2 === 0 ? 'Bole' : 'Gerji',
-        dishes: [{
-          id,
-          name: ['Doro Wot', 'Tibs', 'Kitfo', 'Shiro', 'Firfir'][index],
-          priceSantim: 25000 + index * 5000,
-          quantity: 1,
-        }],
-        status,
-        totalSantim: 25000 + index * 5000,
-      };
-      this.orders.save(order);
-    });
+    const orderFixtures = [
+      { id: 7001, status: 'PENDING' },
+      { id: 7002, status: 'CONFIRMED' },
+      { id: 7003, status: 'PREPARING' },
+      { id: 7004, status: 'DELIVERED' },
+      { id: 7005, status: 'CANCELLED' },
+    ];
+
+    for (const fixture of orderFixtures) {
+      const order = {
+        ...fixture,
+        customerId: fixture.id % 2 === 0 ? 2 : 1,
+        restaurantId: 1,
+        customerName: 'Day 70 Demo Customer',
+        phone: '+251911000000',
+        area: 'Bole',
+        dishes: [],
+        totalSantim: 25000,
+      } as unknown as Parameters<OrderRepository['save']>[0];
+
+      await this.orders.save(order);
+    }
   }
 }

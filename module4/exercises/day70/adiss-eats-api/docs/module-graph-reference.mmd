@@ -1,18 +1,27 @@
 flowchart TD
-  APP[AppModule] --> CFG[ConfigurationModule]
-  APP --> AUTH[AuthModule]
-  APP --> ORD[OrdersModule]
-  APP --> DISH[DishesModule]
-  APP --> REST[RestaurantsModule]
-  APP --> TRI[TriageModule]
-  APP --> NOTIF[NotificationsModule]
-  APP --> PERF[PerformanceModule]
-  APP --> SEED[SeedModule]
-  AUTH --> USERS[UsersModule]
-  ORD --> USERS
-  ORD --> NOTIF
-  NOTIF --> USERS
-  NOTIF --> RESTREPO[RestaurantRepositoryModule]
-  NOTIF --> TRI
-  SEED --> USERS
-  SEED --> ORD
+    A[AppModule]
+    C[ConfigurationModule]
+    S[SeedModule]
+    AU[AuthModule]
+    U[UsersModule]
+    O[OrdersModule]
+    N[NotificationsModule]
+    T[TriageModule]
+    R[Restaurant Repository Module]
+    D[Dishes]
+
+    A --> C
+    A --> AU
+    A --> U
+    A --> O
+    A --> N
+    A --> T
+    A --> S
+    S --> U
+    S --> O
+    AU --> U
+    O --> AU
+    O --> N
+    N --> U
+    N --> R
+    N --> T

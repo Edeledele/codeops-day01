@@ -1,26 +1,21 @@
 # Module Inventory
 
-| Module | Location | Responsibility |
+| Module / area | Responsibility | Main dependencies / boundary |
 |---|---|---|
-| Configuration | `src/config` | Loads and validates environment settings once. |
-| Authentication | `src/auth` | Login, JWT strategy, and token secrets. |
-| Users | `src/users` | User types and user repository. |
-| Orders | `src/orders` | HTTP order controller, service, and gateway. |
-| Order domain | `src/modules/orders` | Order types, repository, and domain service. |
-| Dishes | `src/dishes`, `src/modules/dishes` | Dish endpoints, repository, and seed data. |
-| Restaurants | `src/restaurants`, `src/modules/restaurants` | Restaurant endpoints and repository. |
-| Notifications | `src/notifications` | Notification processing and scheduling. |
-| Mailer | `src/mailer` | Notification delivery adapter. |
-| Triage | `src/triage` | Support triage and AI classification. |
-| Performance | `src/performance` | Performance-related endpoints and services. |
-| Seed | `src/seed` | Idempotent startup demo-data seed. |
-| Common | `src/common` | Guards, middleware, filters, interceptors, and logging. |
+| AppModule | Root composition and global application providers | Imports feature modules and registers global guards/interceptors |
+| ConfigurationModule | Makes central validated configuration available to the application | src/config/configuration.ts |
+| AuthModule | Authentication, JWT integration, and authorization support | UsersModule |
+| UsersModule | User repository provider and user access | USER_REPOSITORY |
+| OrdersModule | Order controllers, services, gateway, and repository | AuthModule, NotificationsModule |
+| NotificationsModule | Notification orchestration and queue integration | UsersModule, restaurant repository, triage, BullMQ/Redis |
+| TriageModule | Triage workflow and AI provider selection | AI service implementation |
+| SeedModule | Idempotent development fixture setup at application bootstrap | UsersModule, OrdersModule |
+| Restaurants repository module | Restaurant repository provider boundary | Restaurant repository |
+| Dishes area | Dish types, repository, and seed fixtures | Dish domain |
+| Common guards | Authentication and role enforcement | Auth/user role metadata |
+| Common interceptors | Logging and timeout behavior | Nest application lifecycle |
+| Common logger | Structured application logging | Central configuration |
 
-## Dependency overview
+## Inventory notes
 
-The application module composes feature modules. Configuration is centralized.
-Authentication and order features use the user and order repositories.
-Notifications depend on users, restaurants, and triage. The seed module imports
-the user and order modules and inserts deterministic demo records.
-
-See `module-graph-reference.mmd` for a graph to copy onto paper.
+This inventory describes the source-level module boundaries. It does not claim that every repository is database-backed or that every external integration is available in a local environment.
