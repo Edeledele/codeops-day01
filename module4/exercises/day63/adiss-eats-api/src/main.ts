@@ -1,3 +1,4 @@
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -12,10 +13,13 @@ import { StructuredLogger } from './common/logger/structured.logger';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: new StructuredLogger(),
+    bodyParser: false,
   });
 
+  // Security headers
   app.use(
     helmet({
+      hidePoweredBy: true,
       hsts: {
         maxAge: 31536000,
         includeSubDomains: true,
@@ -23,8 +27,10 @@ async function bootstrap() {
     }),
   );
 
+  // CORS: explicitly allowed origins
   const allowedOrigins = (
-    process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:5173'
+    process.env.CORS_ORIGINS ??
+    'http://localhost:3000,http://localhost:5173'
   )
     .split(',')
     .map((origin) => origin.trim())
@@ -33,28 +39,42 @@ async function bootstrap() {
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Request-Id',
+    ],
   });
 
+  // Request body size limits
   app.use(json({ limit: '100kb' }));
   app.use(urlencoded({ extended: true, limit: '100kb' }));
 
+  // API prefix and versioning
   app.setGlobalPrefix('api');
+
   app.enableVersioning({
     type: VersioningType.URI,
     defaultVersion: '1',
   });
 
+  // Global request validation
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
     }),
   );
 
+  // Global exception handling
   app.useGlobalFilters(new AllExceptionsFilter());
 
+  // Swagger documentation (development only)
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('Adiss Eats API')
@@ -71,7 +91,9 @@ async function bootstrap() {
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
+
     writeFileSync('openapi.json', JSON.stringify(document, null, 2));
+
     SwaggerModule.setup('docs', app, document);
   }
 

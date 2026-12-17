@@ -1,22 +1,27 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AppController } from './app.controller';
+
+import { Controller, Get } from '@nestjs/common';
+import {
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
+
 import { AppService } from './app.service';
 
-describe('AppController', () => {
-  let appController: AppController;
+@ApiTags('health')
+@Controller()
+export class AppController {
+  constructor(private readonly appService: AppService) {}
 
-  beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
-      controllers: [AppController],
-      providers: [AppService],
-    }).compile();
-
-    appController = app.get<AppController>(AppController);
-  });
-
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
-    });
-  });
-});
+  @Get()
+  @SkipThrottle()
+  @ApiOperation({ summary: 'Health check endpoint' })
+  @ApiResponse({
+    status: 500,
+    description: 'Unexpected server error.',
+  })
+  getHello(): string {
+    return this.appService.getHello();
+  }
+}

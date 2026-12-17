@@ -15,6 +15,7 @@ import type { PublicUser, User } from '../users/user.types';
 import type { RegisterDto } from './dto/register.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './jwt.strategy';
+import { getJwtSecret } from './jwt-secrets';
 
 export interface TokenPair {
   accessToken: string;
@@ -46,13 +47,13 @@ export class AuthService {
     };
 
     const accessToken = await this.jwtService.signAsync(payload, {
-      secret: process.env.JWT_SECRET ?? 'dev-jwt-secret',
+      secret: getJwtSecret('JWT_SECRET'),
       expiresIn: '15m',
       algorithm: 'HS256',
     });
 
     const refreshToken = await this.jwtService.signAsync(payload, {
-      secret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret',
+      secret: getJwtSecret('JWT_REFRESH_SECRET'),
       expiresIn: '7d',
       algorithm: 'HS256',
     });
@@ -65,11 +66,13 @@ export class AuthService {
 
   async register(dto: RegisterDto): Promise<PublicUser> {
     const existing = this.users.byEmail(dto.email);
+
     if (existing) {
       throw new ConflictException('Email is already registered.');
     }
 
     const passwordHash = await argon2.hash(dto.password);
+
     const user: User = {
       id: Date.now(),
       email: dto.email.trim().toLowerCase(),
@@ -79,6 +82,7 @@ export class AuthService {
     };
 
     this.users.save(user);
+
     return this.toPublicUser(user);
   }
 
@@ -91,6 +95,7 @@ export class AuthService {
     }
 
     const valid = await argon2.verify(user.passwordHash, dto.password);
+
     if (!valid) {
       throw new UnauthorizedException(invalidMessage);
     }
@@ -100,21 +105,27 @@ export class AuthService {
 
   async refresh(refreshToken: string): Promise<TokenPair> {
     let payload: JwtPayload;
+
     try {
-      payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
-        secret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret',
-        algorithms: ['HS256'],
-      });
+      payload = await this.jwtService.verifyAsync<JwtPayload>(
+        refreshToken,
+        {
+          secret: getJwtSecret('JWT_REFRESH_SECRET'),
+          algorithms: ['HS256'],
+        },
+      );
     } catch {
       throw new UnauthorizedException('Invalid refresh token.');
     }
 
     const user = this.users.byId(payload.sub);
+
     if (!user || !user.refreshHash) {
       throw new UnauthorizedException('Invalid refresh token.');
     }
 
     const matches = await argon2.verify(user.refreshHash, refreshToken);
+
     if (!matches) {
       throw new UnauthorizedException('Invalid refresh token.');
     }

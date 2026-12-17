@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
 import type { Role } from '../users/user.types';
+import { getJwtSecret } from './jwt-secrets';
 
 export interface JwtPayload {
   sub: number;
@@ -24,7 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET ?? 'dev-jwt-secret',
+      secretOrKey: getJwtSecret('JWT_SECRET'),
       algorithms: ['HS256'],
     });
   }

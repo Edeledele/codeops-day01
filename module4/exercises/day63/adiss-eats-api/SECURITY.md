@@ -1,14 +1,69 @@
-# Security Audit & Hardening (`SECURITY.md`)
+# Day 63 - Security Hardening Report
 
-| # | Attack | Observed Result | Change Made |
-|---|--------|-----------------|-------------|
-| 1 | **Header Fingerprinting (`X-Powered-By`)** | Response leaked `X-Powered-By: Express`. | Installed `helmet` in `src/main.ts`; `X-Powered-By` is stripped on every response. |
-| 2 | **Missing HSTS Header** | `Strict-Transport-Security` header was absent. | Configured `helmet({ hsts: { maxAge: 31536000, includeSubDomains: true } })` in `src/main.ts`. |
-| 3 | **Cross-Origin Request from Untrusted Origin** | Wildcard CORS allowed arbitrary origins. | Restricted `app.enableCors()` to `CORS_ORIGINS` env list with `credentials: true` and explicit `methods`. |
-| 4 | **Brute-Force Login / Register / Refresh** | Unlimited auth attempts allowed. | Added `ThrottlerModule` (300/min global) and `@Throttle({ default: { limit: 5, ttl: 60000 } })` on `/auth/register`, `/auth/login`, `/auth/refresh`. |
-| 5 | **Health Check Throttling** | Monitoring polls could be rate-limited. | Added `@SkipThrottle()` to `AppController.getHello()`. |
-| 6 | **429 Error Shape & `Retry-After`** | `429` lacked `Retry-After` and `requestId`. | Updated `AllExceptionsFilter` to catch `ThrottlerException`, set `Retry-After: 60`, and return Day 58's error shape with `requestId`. |
-| 7 | **Oversized JSON / Form Payload** | Large request bodies could exhaust memory. | Added `json({ limit: '100kb' })` and `urlencoded({ extended: true, limit: '100kb' })` in `src/main.ts`. |
-| 8 | **Mass Assignment / Unknown Fields** | Extra properties were silently stripped. | Enabled `forbidNonWhitelisted: true` in `ValidationPipe` and verified explicit field assignment in every `create()`. |
-| 9 | **JWT Algorithm Confusion (`alg: none`)** | Unpinned JWT verification risks algorithm downgrade. | Pinned `algorithms: ['HS256']` in `JwtStrategy` and `AuthService`. |
-| 10 | **Cross-Tenant Order Access (IDOR)** | Customers could read or cancel other customers' orders. | Enforced `OrderPolicy` + `OrderPolicyGuard` on member routes and `findAllForUser()` on `GET /api/v1/orders`. |
+## 1. Security Configuration
+
+- Helmet enabled for HTTP security headers.
+- X-Powered-By header hidden.
+- HSTS configured with a one-year max age and includeSubDomains.
+- CORS restricted to configured origins through CORS_ORIGINS.
+- CORS credentials enabled.
+- Allowed methods: GET, POST, PATCH, PUT, DELETE, OPTIONS.
+- JSON and URL-encoded request bodies limited to 100 KB.
+- Global request validation enabled with whitelist and forbidNonWhitelisted.
+- Global rate limit: 300 requests per 60 seconds.
+- Registration limit: 3 requests per 60 seconds.
+- Login limit: 5 requests per 60 seconds.
+- Refresh limit: 10 requests per 60 seconds.
+- Health endpoint excluded from throttling.
+- Request IDs included in responses and standardized error bodies.
+- JWT secrets must be configured and contain at least 32 characters.
+
+## 2. Security Tests and Observed Results
+
+| # | Security test | Actual result | Status |
+|---|---|---|---|
+| 1 | Check for X-Powered-By disclosure | Header absent in HTTP response | PASS |
+| 2 | Check HSTS security header | Strict-Transport-Security present | PASS |
+| 3 | Send request from unapproved CORS origin | No Access-Control-Allow-Origin returned | PASS |
+| 4 | Send request from approved CORS origin | Origin, credentials, methods and headers returned | PASS |
+| 5 | Flood global protected endpoint | 300 requests returned 401; next 5 returned 429 | PASS |
+| 6 | Send more than 305 health requests | All 305 requests returned 200 | PASS |
+| 7 | Exceed registration limit | First 3 requests returned 201; fourth returned 429 | PASS |
+| 8 | Exceed login and refresh limits | Login: 5 attempts allowed, sixth returned 429. Refresh: 10 attempts allowed, eleventh returned 429 | PASS |
+| 9 | Submit oversized JSON body | 110 KB request returned 413 Payload Too Large | PASS |
+| 10 | Attempt mass assignment on dish and order creation | Both requests returned 400; unauthorized properties rejected | PASS |
+
+## 3. Additional Verification
+
+- 429 response includes Retry-After: 60.
+- 429 response includes requestId and the standardized error fields.
+- Request ID middleware adds x-request-id to responses.
+- Dish creation explicitly assigns each allowed field.
+- Order creation explicitly assigns each allowed field.
+- Order status is initialized by the server to PENDING.
+- Order total is calculated by the server.
+- TypeScript check completed without errors.
+- NestJS production build completed without errors.
+
+## 4. Changes Implemented
+
+- Added Helmet security middleware.
+- Restricted CORS to an explicit origin list.
+- Added 100 KB request-body limits.
+- Enabled strict DTO validation.
+- Added global and authentication-specific rate limits.
+- Excluded the health endpoint from throttling.
+- Added Retry-After handling for rate-limit responses.
+- Preserved request IDs in standardized error responses.
+- Removed development fallback JWT secrets.
+- Added environment-based JWT secret validation.
+- Used explicit field assignment in create operations.
+
+## 5. Notes and Limitations
+
+- Production deployment must configure CORS_ORIGINS with the real frontend origin.
+- JWT_SECRET and JWT_REFRESH_SECRET must be configured securely.
+- HSTS should be used behind HTTPS in production.
+- The security tests above record observed local test results.
+- No claim is made that these tests constitute a complete penetration test.
+
