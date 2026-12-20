@@ -1307,6 +1307,16 @@
             "minLength": 2,
             "example": "Abebe Kebede"
           },
+          "area": {
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Gerji"
+            ],
+            "type": "string",
+            "example": "Bole"
+          },
           "lines": {
             "minItems": 1,
             "example": [
@@ -1331,22 +1341,13 @@
           "teleBirrPhone": {
             "type": "string",
             "example": "0911223344"
-          },
-          "area": {
-            "type": "string",
-            "enum": [
-              "Bole",
-              "Kazanchis",
-              "Piassa",
-              "Gerji"
-            ]
           }
         },
         "required": [
           "restaurantId",
           "customerName",
-          "lines",
-          "area"
+          "area",
+          "lines"
         ]
       },
       "UpdateStatusDto": {
