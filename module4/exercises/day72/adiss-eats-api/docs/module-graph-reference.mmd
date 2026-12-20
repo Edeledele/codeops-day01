@@ -1,0 +1,27 @@
+flowchart TD
+    A[AppModule]
+    C[ConfigurationModule]
+    S[SeedModule]
+    AU[AuthModule]
+    U[UsersModule]
+    O[OrdersModule]
+    N[NotificationsModule]
+    T[TriageModule]
+    R[Restaurant Repository Module]
+    D[Dishes]
+
+    A --> C
+    A --> AU
+    A --> U
+    A --> O
+    A --> N
+    A --> T
+    A --> S
+    S --> U
+    S --> O
+    AU --> U
+    O --> AU
+    O --> N
+    N --> U
+    N --> R
+    N --> T
