@@ -1,3 +1,4 @@
+
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
@@ -40,6 +41,51 @@ describe('DishesService', () => {
 
     it('should be defined', () => {
         expect(service).toBeDefined();
+    });
+
+    describe('findAll', () => {
+        it('returns a paginated list of dishes', () => {
+            repositoryMock.all.mockReturnValue([dish]);
+
+            const result = service.findAll();
+
+            expect(result).toEqual({
+                items: [dish],
+                total: 1,
+                limit: 20,
+                offset: 0,
+            });
+        });
+
+        it('applies limit and offset', () => {
+            const dishes = [
+                dish,
+                { ...dish, id: 2, name: 'Kitfo' },
+                { ...dish, id: 3, name: 'Tibs' },
+            ];
+
+            repositoryMock.all.mockReturnValue(dishes);
+
+            const result = service.findAll({
+                limit: 1,
+                offset: 1,
+            });
+
+            expect(result.items).toEqual([dishes[1]]);
+            expect(result.total).toBe(3);
+            expect(result.limit).toBe(1);
+            expect(result.offset).toBe(1);
+        });
+
+        it('filters dishes by restaurant and paginates', () => {
+            repositoryMock.byRestaurantId.mockReturnValue([dish]);
+
+            const result = service.findAll(10);
+
+            expect(repositoryMock.byRestaurantId).toHaveBeenCalledWith(10);
+            expect(result.items).toEqual([dish]);
+            expect(result.total).toBe(1);
+        });
     });
 
     describe('update', () => {
