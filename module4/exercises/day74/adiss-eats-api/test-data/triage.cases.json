@@ -1,0 +1,22 @@
+[
+  {"message":"I was charged twice for my order","expected":"BILLING"},
+  {"message":"My payment failed","expected":"BILLING"},
+  {"message":"Please send me my invoice","expected":"BILLING"},
+  {"message":"I need my money back","expected":"REFUND"},
+  {"message":"I want to request a refund","expected":"REFUND"},
+  {"message":"Please reimburse my payment","expected":"REFUND"},
+  {"message":"My delivery is late","expected":"DELIVERY"},
+  {"message":"The driver has not arrived","expected":"DELIVERY"},
+  {"message":"My order has not arrived","expected":"DELIVERY"},
+  {"message":"I cannot log in to my account","expected":"ACCOUNT"},
+  {"message":"I forgot my password","expected":"ACCOUNT"},
+  {"message":"Help me reset my account password","expected":"ACCOUNT"},
+  {"message":"The application keeps crashing","expected":"TECHNICAL"},
+  {"message":"I found a bug on the website","expected":"TECHNICAL"},
+  {"message":"I get an error when using the app","expected":"TECHNICAL"},
+  {"message":"I have a question about your restaurant","expected":"GENERAL"},
+  {"message":"Can you provide more information?","expected":"GENERAL"},
+  {"message":"Thank you for your excellent service","expected":"GENERAL"},
+  {"message":"I was charged twice and need my money back","expected":"REFUND"},
+  {"message":"My order is late and the driver has not arrived","expected":"DELIVERY"}
+]

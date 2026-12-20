@@ -9,11 +9,11 @@ background processing, and verification workflow.
 
 ### 1. Start the application
 - Confirm environment variables are configured.
-- Start the API using `npm run start:dev`.
+- Start the API using `PORT=3003 npm run start:dev`.
 - Confirm the application starts successfully.
 
 ### 2. Open API documentation
-- Open `http://localhost:3000/docs`.
+- Open `http://localhost:3003/docs`.
 - Show the documented API endpoints.
 - Demonstrate the available request and response schemas.
 
