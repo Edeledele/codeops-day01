@@ -17,6 +17,11 @@ import {
   type OrderRepository,
 } from '../modules/orders/order.repository';
 
+import {
+  DISH_REPOSITORY,
+  type DishRepository,
+} from '../modules/dishes/dish.repository';
+
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrderNotFoundError } from '../modules/orders/order.errors';
 
@@ -40,6 +45,7 @@ export const TRANSITIONS: Readonly<
   DELIVERED: [],
   CANCELLED: [],
 };
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -50,10 +56,13 @@ export class OrdersService {
     @Inject(ORDER_REPOSITORY)
     private readonly repository: OrderRepository,
 
+    @Inject(DISH_REPOSITORY)
+    private readonly dishRepository: DishRepository,
+
     private readonly notifications: NotificationsService,
 
     private readonly eventEmitter: EventEmitter2,
-  ) {}
+  ) { }
 
   private paginate(
     orders: Order[],
@@ -97,17 +106,17 @@ export class OrdersService {
 
     const items = query.fields?.length
       ? sliced.map((order) => {
-          const projected: Partial<Order> = {};
+        const projected: Partial<Order> = {};
 
-          for (const field of query.fields!) {
-            if (field in order) {
-              (projected as Record<string, unknown>)[field] =
-                order[field as keyof Order];
-            }
+        for (const field of query.fields!) {
+          if (field in order) {
+            (projected as Record<string, unknown>)[field] =
+              order[field as keyof Order];
           }
+        }
 
-          return projected;
-        })
+        return projected;
+      })
       : sliced;
 
     return {
@@ -177,16 +186,25 @@ export class OrdersService {
       throw new ConflictException('Cannot create an empty order.');
     }
 
-    for (const line of dto.lines) {
-      if (line.dishId <= 0) {
-        throw new UnprocessableEntityException(
-          `Dish ${line.dishId} does not belong to restaurant ${dto.restaurantId}.`,
+    const orderDishes = dto.lines.map((line) => {
+      const dish = this.dishRepository.byId(line.dishId);
+
+      if (!dish) {
+        throw new NotFoundException(
+          `Dish with ID ${line.dishId} was not found.`,
         );
       }
-    }
 
-    const totalSantim = dto.lines.reduce(
-      (sum, line) => sum + line.priceSantim * line.quantity,
+      return {
+        id: dish.id,
+        name: dish.name,
+        priceSantim: dish.priceSantim,
+        quantity: line.quantity,
+      };
+    });
+
+    const totalSantim = orderDishes.reduce(
+      (sum, dish) => sum + dish.priceSantim * dish.quantity,
       0,
     );
 
@@ -197,12 +215,7 @@ export class OrdersService {
       customerName: dto.customerName,
       phone: dto.teleBirrPhone ?? '',
       area: dto.area,
-      dishes: dto.lines.map((line) => ({
-        id: line.dishId,
-        name: `Dish #${line.dishId}`,
-        priceSantim: line.priceSantim,
-        quantity: line.quantity,
-      })),
+      dishes: orderDishes,
       status: 'PENDING',
       totalSantim,
     };
@@ -229,7 +242,8 @@ export class OrdersService {
   ): Order {
     const order = this.findOne(id);
 
-const allowed = TRANSITIONS[order.status];
+    const allowed = TRANSITIONS[order.status];
+
     if (!allowed.includes(status)) {
       throw new ConflictException(
         `Cannot transition order ${id} from ${order.status} to ${status}.`,
@@ -243,7 +257,6 @@ const allowed = TRANSITIONS[order.status];
 
     this.repository.save(updated);
 
-    // Notify connected clients after saving the update.
     this.eventEmitter.emit('order.updated', updated);
 
     return updated;
