@@ -2,6 +2,7 @@
 import {
   ConflictException,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -138,7 +139,7 @@ describe('OrdersService', () => {
     });
   });
 
-  describe('create - price snapshot', () => {
+  describe('create - price snapshot and restaurant validation', () => {
     const dish = {
       id: 1,
       restaurantId: 1,
@@ -209,6 +210,29 @@ describe('OrdersService', () => {
           user,
         ),
       ).toThrow(NotFoundException);
+
+      expect(orderRepositoryMock.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects a dish belonging to another restaurant', () => {
+      dishRepositoryMock.byId.mockReturnValue({
+        id: 1,
+        restaurantId: 2,
+        name: 'Tibs',
+        priceSantim: 48000,
+      });
+
+      expect(() =>
+        service.create(
+          {
+            restaurantId: 1,
+            customerName: 'Test Customer',
+            area: 'Bole',
+            lines: [{ dishId: 1, quantity: 1 }],
+          },
+          user,
+        ),
+      ).toThrow(UnprocessableEntityException);
 
       expect(orderRepositoryMock.save).not.toHaveBeenCalled();
     });

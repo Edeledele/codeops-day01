@@ -9,7 +9,6 @@ import {
 } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
-
 import { OrderService } from '../modules/orders/order.service';
 
 import {
@@ -195,6 +194,12 @@ export class OrdersService {
         );
       }
 
+      if (dish.restaurantId !== dto.restaurantId) {
+        throw new UnprocessableEntityException(
+          `Dish ${line.dishId} does not belong to restaurant ${dto.restaurantId}.`,
+        );
+      }
+
       return {
         id: dish.id,
         name: dish.name,
@@ -221,7 +226,6 @@ export class OrdersService {
     };
 
     this.repository.save(order);
-
     this.notifications.orderPlaced(order);
 
     this.logger.log({
@@ -256,7 +260,6 @@ export class OrdersService {
     };
 
     this.repository.save(updated);
-
     this.eventEmitter.emit('order.updated', updated);
 
     return updated;
