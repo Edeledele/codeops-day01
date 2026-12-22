@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Adiss Eats - Restaurant Room Test</title>
+  <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; }
+    input, button { padding: 10px; margin: 6px 0; width: 100%; box-sizing: border-box; }
+    pre { background: #eee; padding: 15px; min-height: 150px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>Restaurant WebSocket Room Test</h2>
+  <label>Access token</label>
+  <input id="token" type="password" placeholder="Paste fresh access token">
+  <button id="connect">Connect</button>
+  <p id="status">Disconnected</p>
+  <h3>Received events</h3>
+  <pre id="events">Waiting for events...</pre>
+
+  <script>
+    let socket;
+
+    const status = document.getElementById('status');
+    const events = document.getElementById('events');
+
+    document.getElementById('connect').onclick = () => {
+      const token = document.getElementById('token').value.trim();
+
+      if (!token) {
+        status.textContent = 'Please enter an access token.';
+        return;
+      }
+
+      if (socket) socket.disconnect();
+
+      socket = io('http://localhost:3000/orders', {
+        auth: { token }
+      });
+
+      socket.on('connect', () => {
+        status.textContent = 'Connected: ' + socket.id;
+        events.textContent += '\nConnected successfully.';
+      });
+
+      socket.on('connect_error', (error) => {
+        status.textContent = 'Connection error: ' + error.message;
+      });
+
+      socket.on('disconnect', (reason) => {
+        status.textContent = 'Disconnected: ' + reason;
+      });
+
+      socket.on('dish.updated', (dish) => {
+        events.textContent += '\nDISH UPDATED:\n' + JSON.stringify(dish, null, 2) + '\n';
+      });
+    };
+  </script>
+</body>
+</html>

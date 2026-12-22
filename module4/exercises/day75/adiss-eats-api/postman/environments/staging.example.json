@@ -1,0 +1,19 @@
+{
+  "name": "Staging",
+  "values": [
+    { "key": "baseUrl", "value": "", "enabled": true },
+    { "key": "customerEmail", "value": "", "enabled": true },
+    { "key": "customerPassword", "value": "", "enabled": true },
+    { "key": "staffEmail", "value": "", "enabled": true },
+    { "key": "staffPassword", "value": "", "enabled": true },
+    { "key": "customerToken", "value": "", "enabled": true },
+    { "key": "staffToken", "value": "", "enabled": true },
+    { "key": "refreshToken", "value": "", "enabled": true },
+    { "key": "orderId", "value": "", "enabled": true },
+    { "key": "dishId", "value": "", "enabled": true },
+    { "key": "restaurantId", "value": "", "enabled": true },
+    { "key": "supportMessageId", "value": "", "enabled": true }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_using": "Postman"
+}
